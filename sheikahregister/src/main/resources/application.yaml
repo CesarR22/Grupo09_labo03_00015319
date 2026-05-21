@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: sheikahregister
+
+  datasource:
+    url: ${URL}
+    username: ${USER}
+    password: ${PASS}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+server:
+  port: 8080
