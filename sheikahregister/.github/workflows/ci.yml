@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/devops-modernizacion
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  test-build-smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Give permission to Maven wrapper
+        run: chmod +x ./mvnw
+
+      - name: Run unit tests with Mockito
+        run: ./mvnw clean verify -B
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+
+      - name: Create env file for Docker Compose
+        run: |
+          cat <<EOF > .env
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=secret_pass123
+          POSTGRES_DB=sheikahregister_db
+          SPRING_APPLICATION_NAME=sheikahregister
+          SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/sheikahregister_db
+          SPRING_DATASOURCE_USERNAME=postgres
+          SPRING_DATASOURCE_PASSWORD=secret_pass123
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+          SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+          SPRING_JPA_HIBERNATE_DDL_AUTO=update
+          SPRING_JPA_SHOW_SQL=false
+          SERVER_PORT=8080
+          EOF
+
+      - name: Docker Compose smoke test
+        run: |
+          docker compose up --build -d
+          sleep 35
+          docker compose ps
+          STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/specimens/getAll || true)
+          echo "HTTP status: $STATUS_CODE"
+          if [ "$STATUS_CODE" = "000" ]; then
+            echo "La aplicación no respondió"
+            docker compose logs api
+            exit 1
+          fi
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
