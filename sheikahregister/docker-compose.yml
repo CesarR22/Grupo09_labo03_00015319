@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: spring-security-db
+    container_name: sheikahregister-db
     restart: always
     env_file:
       - .env
@@ -9,12 +9,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - sheikahregister_data:/var/lib/postgresql/data
     networks:
-      - spring-security-network
+      - sheikahregister-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -25,7 +23,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: spring-security-api
+    container_name: sheikahregister-api
     restart: on-failure
     env_file:
       - .env
@@ -35,12 +33,12 @@ services:
       db:
         condition: service_healthy
     networks:
-      - spring-security-network
+      - sheikahregister-network
 
 volumes:
-  postgres_data:
+  sheikahregister_data:
     driver: local
 
 networks:
-  spring-security-network:
+  sheikahregister-network:
     driver: bridge
